@@ -791,12 +791,14 @@ function ptCoverThen(cb) {
       var card = document.createElement('article');
       card.className = 'card article-card';
       card.tabIndex = 0;
+      var imgHtml = a.image ? '<div class="article-cover"><img src="' + esc(a.image.replace(/^\//, '')) + '" alt="" loading="lazy"></div>' : '';
       card.innerHTML =
-        '<div class="res-meta"><span class="res-tag">' + esc(a.category || 'Article') + '</span>' +
-        '<span class="res-date">' + esc(a.published_at || '') + '</span></div>' +
+        imgHtml +
+        '<div class="article-card-body">' +
+        '<div class="res-meta"><span class="res-tag">' + esc(a.category || 'Article') + '</span></div>' +
         '<h3>' + esc(a.title) + '</h3>' +
-        '<p>' + esc(makeExcerpt(a)) + '</p>' +
-        '<span class="read-more">Read article <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
+        '<span class="res-date">' + esc(a.published_at || '') + '</span>' +
+        '</div>';
       card.addEventListener('click', function () { openArticle(a); });
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openArticle(a); } });
       grid.appendChild(card);
@@ -827,12 +829,18 @@ function ptCoverThen(cb) {
   render('all');
 })();
 
-/* Videos page renderer */
+/* Videos page renderer + modal (matching live aiautono.io) */
 (function () {
   var grid = document.getElementById('videosGrid');
   if (!grid || typeof RESOURCES_VIDEOS === 'undefined') return;
   var countEl = document.getElementById('videosCount');
   if (countEl) countEl.textContent = RESOURCES_VIDEOS.length + ' videos';
+
+  var modal = document.getElementById('videoModal');
+  var mTitle = document.getElementById('vModalTitle');
+  var mMeta = document.getElementById('vModalMeta');
+  var mLink = document.getElementById('vModalLink');
+  var mClose = document.getElementById('vModalClose');
 
   function esc(s) {
     var d = document.createElement('div');
@@ -844,19 +852,45 @@ function ptCoverThen(cb) {
     try { var p = new URL(u); return p.protocol === 'https:' || p.protocol === 'http:'; } catch (e) { return false; }
   }
 
-  RESOURCES_VIDEOS.forEach(function (v) {
+  function openVideo(v) {
+    if (!modal) return;
     var url = isSafeUrl(v.embed_url) ? v.embed_url : '#';
     var isFb = url.indexOf('facebook.com') >= 0;
-    var label = isFb ? 'Watch on Facebook' : 'Watch video';
+    if (mTitle) mTitle.textContent = v.title || '';
+    if (mMeta) mMeta.textContent = ((v.category || 'UPDATES') + (v.published_at ? ' · ' + v.published_at : '')).toUpperCase();
+    if (mLink) {
+      mLink.href = url;
+      mLink.textContent = isFb ? 'Watch on Facebook' : 'Watch Video';
+    }
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('no-scroll');
+    if (mClose) mClose.focus();
+  }
+
+  function closeVideo() {
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('no-scroll');
+  }
+
+  if (mClose) mClose.addEventListener('click', closeVideo);
+  if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeVideo(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeVideo(); });
+
+  RESOURCES_VIDEOS.forEach(function (v) {
     var card = document.createElement('article');
     card.className = 'card video-card';
+    card.tabIndex = 0;
     card.innerHTML =
-      '<div class="video-thumb"><div class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7-11-7Z"/></svg></div></div>' +
+      '<div class="video-thumb"><div class="video-ring"><div class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7-11-7Z"/></svg></div></div></div>' +
       '<div class="video-body">' +
-      '<div class="res-meta"><span class="res-tag">' + esc(v.category || 'Video') + '</span><span class="res-date">' + esc(v.published_at || '') + '</span></div>' +
       '<h3>' + esc(v.title) + '</h3>' +
-      '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">' + label + ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>' +
+      '<div class="video-cat">' + esc(v.category || 'Updates') + '</div>' +
       '</div>';
+    card.addEventListener('click', function () { openVideo(v); });
+    card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVideo(v); } });
     grid.appendChild(card);
   });
 })();

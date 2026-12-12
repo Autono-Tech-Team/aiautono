@@ -29,10 +29,9 @@
   }
 
   function resize() {
-    var rect = canvas.parentElement.getBoundingClientRect();
     DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = Math.max(1, Math.floor(rect.width));
-    H = Math.max(1, Math.floor(rect.height));
+    W = Math.max(1, Math.floor(window.innerWidth));
+    H = Math.max(1, Math.floor(window.innerHeight));
     canvas.width = W * DPR;
     canvas.height = H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

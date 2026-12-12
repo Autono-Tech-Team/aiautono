@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Team — AI AUTONO</title>
   <meta name="description" content="Meet the team behind AI AUTONO — founder, AI engineers, automation specialists and designers.">
-  <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Rajdhani:wght@500;600;700&family=Chakra+Petch:wght@600;700&family=Exo+2:wght@400;500;600;700&family=Martian+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -18,13 +18,14 @@
 <body>
   <div class="scroll-progress"><span id="scrollBar"></span></div>
   <div class="bg"><span class="orb a"></span><span class="orb b"></span></div>
+  <canvas id="hero3d" aria-hidden="true"></canvas>
   <!-- page loader (simple fade) -->
   <div id="pt" class="cover" aria-hidden="true">
     <img class="pt-logo" src="logo-mark.svg" alt="">
     <span class="pt-bar"></span>
   </div>
   <header class="nav">
-    <a href="index.html" class="nav-brand"><img src="logo-mark.svg" alt="AI Autono logo"><span class="name">AI <b>AUTONO</b></span></a>
+    <a href="index.html" class="nav-brand"><img class="brand-logo" src="logo/Ai_Autono_Logo_Vertical.png" alt="AI Autono"></a>
     <nav class="nav-menu">
       <ul class="nav-links">
         <li><a href="services.html">Services</a></li>
@@ -73,7 +74,7 @@
   <footer class="footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <a href="index.html" class="nav-brand"><img src="logo-mark.svg" alt="AI Autono logo"><span class="name">AI <b>AUTONO</b></span></a>
+        <a href="index.html" class="nav-brand"><img class="brand-logo" src="logo/Ai_Autono_Logo_Vertical.png" alt="AI Autono"></a>
         <p>Intelligent automation solutions for SME businesses. Automate operations, cut manual work, and scale with AI.</p>
         <div class="newsletter">
           <form id="newsletterForm"><input type="email" placeholder="Your email for automation tips" required aria-label="Email"><button type="submit">Get tips</button></form>
@@ -122,6 +123,7 @@
     <form class="chat-input" id="chatForm"><input id="chatText" type="text" placeholder="Type a message..." autocomplete="off"><button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg></button></form>
   </div>
   <script src="social-config.js"></script>
+  <script src="hero-3d.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
