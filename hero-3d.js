@@ -18,10 +18,10 @@
   var pulses = [];
   var labels = [
     { text: 'AI AGENT', x: -240, y: -110, z: 120 },
-    { text: 'FILTER', x: 250, y: 125, z: 80 },
+    { text: 'TRIGGER', x: 120, y: 155, z: 60 },
+    { text: 'FILTER', x: 280, y: 120, z: 80 },
     { text: 'SEND', x: -80, y: -155, z: -40 },
-    { text: 'ACTIVE', x: 165, y: -135, z: 40 },
-    { text: 'WORKFLOW', x: -260, y: 120, z: 60 }
+    { text: 'ACTIVE', x: 165, y: -135, z: 40 }
   ];
 
   function isLight() {
@@ -111,6 +111,41 @@
     ctx.fill();
     ctx.stroke();
 
+    if (type === 'chat-big') {
+      // Large rounded chat bubble icon matching live aiautono.io
+      var s = 112 * scale;
+      ctx.restore();
+      ctx.save();
+      ctx.translate(px - s / 2, py - s / 2);
+      ctx.strokeStyle = light ? 'rgba(107,29,170,0.2)' : 'rgba(209,79,255,0.28)';
+      ctx.fillStyle = light ? 'rgba(107,29,170,0.04)' : 'rgba(30,7,69,0.42)';
+      ctx.lineWidth = 2.4 * scale;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(0, 0, s, s, 24 * scale) : ctx.rect(0, 0, s, s);
+      ctx.fill();
+      ctx.stroke();
+      // Chat bubble outline inside
+      ctx.strokeStyle = light ? 'rgba(107,29,170,0.32)' : 'rgba(184,168,212,0.45)';
+      ctx.lineWidth = 4 * scale;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s * 0.25, s * 0.3);
+      ctx.lineTo(s * 0.75, s * 0.3);
+      ctx.lineTo(s * 0.75, s * 0.65);
+      ctx.lineTo(s * 0.48, s * 0.65);
+      ctx.lineTo(s * 0.34, s * 0.77);
+      ctx.lineTo(s * 0.34, s * 0.65);
+      ctx.lineTo(s * 0.25, s * 0.65);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s * 0.37, s * 0.44); ctx.lineTo(s * 0.63, s * 0.44);
+      ctx.moveTo(s * 0.37, s * 0.54); ctx.lineTo(s * 0.55, s * 0.54);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
     if (type === 'bars') {
       var heights = [0.35, 0.65, 0.48, 0.85, 0.58];
       ctx.fillStyle = light ? 'rgba(124,42,232,0.22)' : 'rgba(209,79,255,0.28)';
@@ -154,25 +189,28 @@
       projected.push(project(n.x, n.y, n.z, rotY, rotX));
     }
 
-    // Floating subtle wireframe cards (bar chart + chat card like live aiautono.io)
+    // Floating wireframe cards (giant rounded chat bubble top-left + bar chart matching live aiautono.io)
     if (W >= 640) {
-      var c1 = project(-360, 15, 70, rotY, rotX);
-      var c2 = project(340, 115, 50, rotY, rotX);
-      drawWireCard(c1.x, c1.y, c1.scale * 1.35, 'bars', light);
-      drawWireCard(c2.x, c2.y, c2.scale * 1.15, 'chat', light);
+      var cChat = project(-255, -160, 60, rotY, rotX);
+      var cBars = project(365, 115, 70, rotY, rotX);
+      drawWireCard(cChat.x, cChat.y, cChat.scale * 1.15, 'chat-big', light);
+      drawWireCard(cBars.x, cBars.y, cBars.scale * 1.3, 'bars', light);
     }
 
-    // Draw edges
+    // Draw orthogonal circuit-style edges + subtle direct links
     for (var e = 0; e < edges.length; e++) {
       var pA = projected[edges[e][0]];
       var pB = projected[edges[e][1]];
-      var alpha = Math.max(0.05, Math.min(0.28, (pA.scale + pB.scale) * 0.14));
+      var alpha = Math.max(0.06, Math.min(0.32, (pA.scale + pB.scale) * 0.16));
       ctx.strokeStyle = light
-        ? 'rgba(107,29,170,' + (alpha * 0.75) + ')'
+        ? 'rgba(107,29,170,' + (alpha * 0.7) + ')'
         : 'rgba(177,69,255,' + alpha + ')';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(pA.x, pA.y);
+      if (e % 3 === 0) {
+        ctx.lineTo(pA.x, pB.y);
+      }
       ctx.lineTo(pB.x, pB.y);
       ctx.stroke();
     }
@@ -210,13 +248,14 @@
           ? (light ? 'rgba(180,83,9,0.55)' : 'rgba(255,200,87,0.72)')
           : (light ? 'rgba(107,29,170,0.55)' : 'rgba(209,79,255,0.78)'));
 
-      if (!light && rad > 2.2) {
-        var g = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, rad * 4.2);
+      if (!light && rad > 1.8) {
+        var g = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, rad * 7.5);
         g.addColorStop(0, col);
+        g.addColorStop(0.35, 'rgba(209,79,255,0.22)');
         g.addColorStop(1, 'rgba(138,43,226,0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(pr.x, pr.y, rad * 4.2, 0, Math.PI * 2);
+        ctx.arc(pr.x, pr.y, rad * 7.5, 0, Math.PI * 2);
         ctx.fill();
       }
 

@@ -646,6 +646,66 @@ function ptCoverThen(cb) {
   renderSocialLinks();
 })();
 
+/* Custom interactive reticle mouse cursor (matches live aiautono.io) */
+(function () {
+  if (REDUCE) return;
+  if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
+
+  var ring = document.createElement('div');
+  ring.className = 'cursor';
+  ring.setAttribute('aria-hidden', 'true');
+  ring.innerHTML = '<svg class="cring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" fill="none" stroke-width="1" stroke-dasharray="2 4"/></svg>';
+
+  var dot = document.createElement('div');
+  dot.className = 'cursor-dot';
+  dot.setAttribute('aria-hidden', 'true');
+
+  document.body.appendChild(ring);
+  document.body.appendChild(dot);
+
+  var mx = -100, my = -100, rx = -100, ry = -100, active = false;
+
+  document.addEventListener('mousemove', function (e) {
+    mx = e.clientX;
+    my = e.clientY;
+    if (!active) {
+      active = true;
+      rx = mx; ry = my;
+      document.body.classList.add('has-cursor');
+      ring.classList.add('on');
+      dot.classList.add('on');
+    }
+    dot.style.left = mx + 'px';
+    dot.style.top = my + 'px';
+  }, { passive: true });
+
+  document.addEventListener('mouseleave', function () {
+    ring.classList.remove('on');
+    dot.classList.remove('on');
+  });
+  document.addEventListener('mouseenter', function () {
+    if (active) { ring.classList.add('on'); dot.classList.add('on'); }
+  });
+
+  var hoverSel = 'a, button, input, select, textarea, .article-card, [role="button"]';
+  document.addEventListener('mouseover', function (e) {
+    if (e.target && e.target.closest && e.target.closest(hoverSel)) ring.classList.add('big');
+  }, { passive: true });
+  document.addEventListener('mouseout', function (e) {
+    if (e.target && e.target.closest && e.target.closest(hoverSel)) ring.classList.remove('big');
+  }, { passive: true });
+
+  (function loop() {
+    if (active) {
+      rx += (mx - rx) * 0.18;
+      ry += (my - ry) * 0.18;
+      ring.style.left = rx + 'px';
+      ring.style.top = ry + 'px';
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
 /* Resources nav dropdown (accessible toggle) */
 (function () {
   var dds = document.querySelectorAll('.nav-dropdown');
