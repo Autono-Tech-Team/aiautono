@@ -826,12 +826,29 @@ function ptCoverThen(cb) {
     var card = document.createElement('article');
     card.className = 'card video-card';
     card.tabIndex = 0;
+    var thumbSrc = v.thumbnail ? v.thumbnail.replace(/^\//, '') : '';
+    var thumbClass = thumbSrc ? 'video-thumb has-img' : 'video-thumb is-fallback';
+    var imgTag = thumbSrc ? '<img class="video-thumb-img" src="' + esc(thumbSrc) + '" alt="" loading="lazy">' : '';
+    var dateTag = v.published_at ? '<span class="video-date-pill">' + esc(v.published_at) + '</span>' : '';
     card.innerHTML =
-      '<div class="video-thumb"><div class="video-ring"><div class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7-11-7Z"/></svg></div></div></div>' +
+      '<div class="' + thumbClass + '">' +
+      imgTag +
+      '<span class="video-badge-pill">REEL</span>' +
+      dateTag +
+      '<div class="video-ring"><div class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7-11-7Z"/></svg></div></div>' +
+      '</div>' +
       '<div class="video-body">' +
       '<h3>' + esc(v.title) + '</h3>' +
       '<div class="video-cat">' + esc(v.category || 'Updates') + '</div>' +
       '</div>';
+    var imgEl = card.querySelector('.video-thumb-img');
+    if (imgEl) {
+      imgEl.addEventListener('error', function () {
+        var wrap = imgEl.parentElement;
+        if (wrap) { wrap.classList.remove('has-img'); wrap.classList.add('is-fallback'); }
+        imgEl.remove();
+      }, { once: true });
+    }
     card.addEventListener('click', function () { openVideo(v); });
     card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVideo(v); } });
     grid.appendChild(card);

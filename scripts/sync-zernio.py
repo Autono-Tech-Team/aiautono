@@ -179,26 +179,36 @@ def fetch_zernio_posts(account_id: str, api_key: str):
     posts = []
     seen = set()
 
-    # 1. External posts (native Facebook Page posts & videos/reels)
-    ep_ext = f"/accounts/{urllib.parse.quote(account_id)}/external-posts?limit=50"
-    try:
-        _, _, resp = api_request(ep_ext, api_key)
-        batch = extract_list(resp)
-        top_keys = list(resp.keys()) if isinstance(resp, dict) else [type(resp).__name__]
-        print(f"[sync] GET external-posts -> {len(batch)} items (keys={top_keys})")
-        if batch and isinstance(batch[0], dict):
-            print(f"[sync] Sample external-post keys: {list(batch[0].keys())}")
-        for item in batch:
-            pid = str(item.get("id") or item.get("_id") or item.get("platformPostId") or item.get("url") or "")
-            if pid and pid in seen:
-                continue
-            if pid:
-                seen.add(pid)
-            posts.append(item)
-    except urllib.error.HTTPError as e:
-        print(f"[sync] Warning: GET {ep_ext} returned HTTP {e.code}")
-    except Exception as e:
-        print(f"[sync] Warning: GET {ep_ext} failed: {e}")
+    # 1. External posts (native Facebook Page posts & videos/reels, up to 2 pages = 200 items)
+    cursor = None
+    for page_num in range(2):
+        ep_ext = f"/accounts/{urllib.parse.quote(account_id)}/external-posts?limit=100"
+        if cursor:
+            ep_ext += f"&cursor={urllib.parse.quote(str(cursor))}"
+        try:
+            _, _, resp = api_request(ep_ext, api_key)
+            batch = extract_list(resp)
+            top_keys = list(resp.keys()) if isinstance(resp, dict) else [type(resp).__name__]
+            print(f"[sync] GET external-posts (page {page_num + 1}) -> {len(batch)} items (keys={top_keys})")
+            if page_num == 0 and batch and isinstance(batch[0], dict):
+                print(f"[sync] Sample external-post keys: {list(batch[0].keys())}")
+            for item in batch:
+                pid = str(item.get("id") or item.get("_id") or item.get("platformPostId") or item.get("url") or "")
+                if pid and pid in seen:
+                    continue
+                if pid:
+                    seen.add(pid)
+                posts.append(item)
+            pag = resp.get("pagination") if isinstance(resp, dict) else None
+            cursor = (pag or {}).get("nextCursor") if isinstance(pag, dict) else None
+            if not cursor or not batch:
+                break
+        except urllib.error.HTTPError as e:
+            print(f"[sync] Warning: GET {ep_ext} returned HTTP {e.code}")
+            break
+        except Exception as e:
+            print(f"[sync] Warning: GET {ep_ext} failed: {e}")
+            break
 
     # 2. Also fetch Zernio-published posts (filtered client-side by account_id)
     try:
@@ -387,6 +397,25 @@ def main():
 
     added_articles = 0
     added_videos = 0
+    backfilled_thumbs = 0
+
+    def find_matching_video(source_id, norm_u, title_low, published_at):
+        reel_id = ""
+        m = re.search(r"/(?:reel|videos)/(\d+)", norm_u)
+        if m:
+            reel_id = m.group(1)
+        for v in videos:
+            v_url = normalize_url(v.get("embed_url", ""))
+            if source_id and str(v.get("source_id") or "") == source_id:
+                return v
+            if norm_u and v_url == norm_u:
+                return v
+            if reel_id and reel_id in v_url:
+                return v
+            v_title = (v.get("title") or "").strip().lower()
+            if v_title and title_low and (v_title == title_low or (len(v_title) >= 12 and (v_title in title_low or title_low in v_title))):
+                return v
+        return None
 
     for post in zernio_posts:
         source_id = str(post.get("id") or post.get("_id") or post.get("platformPostId") or "")
@@ -396,10 +425,16 @@ def main():
         title = extract_title(body)
 
         if is_video_post(post, post_url):
-            if not post_url:
-                continue
             norm_u = normalize_url(post_url)
-            if (source_id and source_id in existing_vid_ids) or norm_u in existing_vid_urls or (title.lower(), published_at) in existing_vid_keys:
+            existing_v = find_matching_video(source_id, norm_u, title.lower(), published_at)
+            if existing_v is not None:
+                if not existing_v.get("thumbnail"):
+                    thumb = download_image(pick_image_url(post), dry_run=dry_run)
+                    if thumb:
+                        existing_v["thumbnail"] = thumb
+                        backfilled_thumbs += 1
+                continue
+            if not post_url:
                 continue
             thumb = download_image(pick_image_url(post), dry_run=dry_run)
             videos.insert(0, {
@@ -448,13 +483,13 @@ def main():
     articles.sort(key=lambda x: (x.get("published_at", ""), int(x.get("id", 0))), reverse=True)
     videos.sort(key=lambda x: (x.get("published_at", ""), int(x.get("id", 0))), reverse=True)
 
-    print(f"[sync] New articles: {added_articles} (total {len(articles)}) | New videos: {added_videos} (total {len(videos)})")
+    print(f"[sync] New articles: {added_articles} (total {len(articles)}) | New videos: {added_videos} (total {len(videos)}) | Backfilled video thumbnails: {backfilled_thumbs}")
 
     if dry_run:
         print("[sync] Dry run complete — no files written.")
         return
 
-    if added_articles > 0 or added_videos > 0:
+    if added_articles > 0 or added_videos > 0 or backfilled_thumbs > 0:
         save_data(articles, videos)
         print(f"[sync] Updated {DATA_FILE.name}")
     else:
