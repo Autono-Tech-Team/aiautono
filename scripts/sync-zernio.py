@@ -38,7 +38,12 @@ USER_AGENT = "AI-Autono-Website-Sync/1.1"
 
 
 def api_request(path: str, api_key: str, method: str = "GET", body=None, extra_headers=None):
-    url = path if path.startswith("http") else f"{API_BASE}{path}"
+    if path.startswith("http"):
+        url = path
+    elif path.startswith("/v2/"):
+        url = f"https://api.zernio.com{path}"
+    else:
+        url = f"{API_BASE}{path}"
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Accept": "application/json",
@@ -216,6 +221,23 @@ def fetch_zernio_posts(account_id: str, api_key: str):
         print(f"[sync] Note: GET /posts returned HTTP {e.code}")
     except Exception as e:
         print(f"[sync] Note: GET /posts failed: {e}")
+
+    # 3. Also check v2 metrics/posts (some Zernio plans expose synced Facebook posts here)
+    try:
+        _, _, resp3 = api_request(f"/metrics/posts?accountId={urllib.parse.quote(account_id)}&limit=50", api_key)
+        batch3 = extract_list(resp3)
+        print(f"[sync] GET /metrics/posts -> {len(batch3)} items (keys={list(resp3.keys()) if isinstance(resp3, dict) else []})")
+        for item in batch3:
+            pid = str(item.get("id") or item.get("_id") or item.get("platformPostId") or item.get("url") or "")
+            if pid and pid in seen:
+                continue
+            if pid:
+                seen.add(pid)
+            posts.append(item)
+    except urllib.error.HTTPError as e:
+        print(f"[sync] Note: GET /metrics/posts returned HTTP {e.code}")
+    except Exception as e:
+        print(f"[sync] Note: GET /metrics/posts failed: {e}")
 
     print(f"[sync] Retrieved {len(posts)} total posts from Zernio")
     return posts
