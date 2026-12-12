@@ -28,7 +28,7 @@ function ptCoverThen(cb) {
   setTimeout(function () { if (cb) cb(); }, 440);
 }
 
-/* ---------- 2) ONBOARDING: Hyperspace Forge (home only) ---------- */
+/* ---------- 2) ONBOARDING: Clean AI Autono Splash (home only, matches live aiautono.io) ---------- */
 (function () {
   var ob = document.getElementById('ob');
   if (!ob) return;
@@ -43,166 +43,23 @@ function ptCoverThen(cb) {
   ptOpenInstant();
   document.body.classList.add('no-scroll');
 
-  var canvas = ob.querySelector('#fx'), ctx = canvas.getContext('2d');
-  var forgePath = ob.querySelector('.ob-forge-path');
-  var phaseEl = ob.querySelector('#phaseText');
-  var pctEl = ob.querySelector('#pct');
-  var W, H, DPR;
-
-  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-  var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
-
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = canvas.width = innerWidth * DPR;
-    H = canvas.height = innerHeight * DPR;
-    canvas.style.width = innerWidth + 'px';
-    canvas.style.height = innerHeight + 'px';
-  }
-  function maxR() { return Math.hypot(W, H) / 2 + 40 * DPR; }
-
-  /* warp / vortex / burst / ambient particle field */
-  var parts = [], mode = 'warp', globalFade = 1, coreI = 0.12;
-  function buildParticles() {
-    parts = [];
-    var N = Math.min(190, Math.floor(innerWidth * innerHeight / 9000) + 90);
-    var mr = maxR();
-    for (var i = 0; i < N; i++) {
-      var r = Math.random() * mr;
-      parts.push({ a: Math.random() * 6.283, r: r, pr: r, sp: 0.5 + Math.random() * 1.1, vr: 0 });
-    }
-  }
-  function reseedBurst() {
-    for (var i = 0; i < parts.length; i++) {
-      var p = parts[i];
-      p.a = Math.random() * 6.283;
-      p.r = (8 + Math.random() * 30) * DPR;
-      p.pr = p.r;
-      p.vr = (5 + Math.random() * 15) * DPR;
-    }
-  }
-
-  var shock = null, sparks = [];
-  function logoCenter() { var c = forgePath.getBoundingClientRect(); return { x: (c.left + c.width / 2) * DPR, y: (c.top + c.height / 2) * DPR }; }
-  function spawnSparks() {
-    var c = logoCenter();
-    for (var i = 0; i < 90; i++) { var ang = Math.random() * 6.283, sp = (2 + Math.random() * 8) * DPR;
-      sparks.push({ x: c.x, y: c.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, r: (Math.random() * 1.4 + .6) * DPR }); }
-  }
-
-  var coreTarget = 0.12;
-  function frame(now) {
-    ctx.clearRect(0, 0, W, H);
-    ctx.globalCompositeOperation = 'lighter';
-    var cx = W / 2, cy = H / 2, mr = maxR();
-
-    coreI += (coreTarget - coreI) * 0.06;
-    if (coreI > 0.02) {
-      var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.2);
-      g.addColorStop(0, 'rgba(209,79,255,' + (coreI * 0.5 * globalFade) + ')');
-      g.addColorStop(1, 'rgba(209,79,255,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    }
-
-    for (var i = 0; i < parts.length; i++) {
-      var p = parts[i], alpha;
-      if (mode === 'warp') {
-        p.pr = p.r; p.r += p.sp * 9 * DPR;
-        if (p.r > mr) { p.r = (10 + Math.random() * 50) * DPR; p.a = Math.random() * 6.283; p.pr = p.r; }
-        alpha = clamp(p.r / mr, 0, 1) * 0.7;
-      } else if (mode === 'vortex') {
-        p.pr = p.r;
-        p.a += (0.5 / ((p.r / (mr * 0.12)) + 0.25)) * 0.05 + 0.004;
-        p.r -= p.sp * 5 * DPR;
-        if (p.r < 6 * DPR) { p.r = mr * (0.6 + Math.random() * 0.5); p.a = Math.random() * 6.283; p.pr = p.r; }
-        alpha = clamp(1 - p.r / mr, 0, 1) * 0.75 + 0.12;
-      } else if (mode === 'burst') {
-        p.pr = p.r; p.r += p.vr; p.vr *= 0.92;
-        alpha = clamp(1 - p.r / mr, 0, 1);
-      } else {
-        p.pr = p.r; p.a += 0.0006; p.r += Math.sin(now / 1600 + i) * 0.15 * DPR;
-        alpha = 0.16;
-      }
-      alpha *= globalFade;
-      var x = cx + Math.cos(p.a) * p.r, y = cy + Math.sin(p.a) * p.r;
-      var px = cx + Math.cos(p.a) * p.pr, py = cy + Math.sin(p.a) * p.pr;
-      ctx.strokeStyle = 'rgba(209,79,255,' + alpha + ')';
-      ctx.lineWidth = (mode === 'warp' ? 1.4 : 1) * DPR;
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
-      if (mode !== 'warp') { ctx.beginPath(); ctx.arc(x, y, 1.2 * DPR, 0, 6.283); ctx.fillStyle = 'rgba(235,190,255,' + alpha + ')'; ctx.fill(); }
-    }
-
-    if (shock) { var es = (now - shock) / 720; if (es >= 1) shock = null; else { var c = logoCenter();
-      ctx.strokeStyle = 'rgba(160,220,255,' + (1 - es) * 0.65 + ')'; ctx.lineWidth = (3 * (1 - es) + .6) * DPR;
-      ctx.beginPath(); ctx.arc(c.x, c.y, es * Math.max(W, H) * 0.5, 0, 6.283); ctx.stroke(); } }
-
-    if (sparks.length) { for (var q = sparks.length - 1; q >= 0; q--) { var k = sparks[q];
-      k.x += k.vx; k.y += k.vy; k.vx *= .94; k.vy *= .94; k.life -= .022;
-      if (k.life <= 0) { sparks.splice(q, 1); continue; }
-      ctx.beginPath(); ctx.arc(k.x, k.y, k.r, 0, 6.283); ctx.fillStyle = 'rgba(205,238,255,' + k.life + ')'; ctx.fill(); } }
-
-    ctx.globalCompositeOperation = 'source-over';
-    if (bootStart && now < lockTime) { var be = clamp((now - bootStart) / (lockTime - bootStart), 0, 1); if (pctEl) pctEl.textContent = Math.round(be * 100); }
-    requestAnimationFrame(frame);
-  }
-
-  function setPhase(t) { phaseEl.classList.remove('show'); void phaseEl.offsetWidth; phaseEl.textContent = t; phaseEl.classList.add('show'); }
-
-  var bootStart = 0, lockTime = 0, finished = false, totalLen = 0;
+  var fill = document.getElementById('obFill');
+  var finished = false;
   function finish() {
-    if (finished) return; finished = true;
-    ob.classList.add('exiting'); document.body.classList.remove('no-scroll');
-    setTimeout(function () { ob.classList.add('done'); }, 700);
-    setTimeout(function () { ob.remove(); }, 1500);
+    if (finished) return;
+    finished = true;
+    ob.classList.add('done');
+    document.body.classList.remove('no-scroll');
+    setTimeout(function () { ob.remove(); }, 650);
   }
 
-  function run() {
-    var t0 = performance.now(); bootStart = t0; lockTime = t0 + 3900;
-    try { totalLen = forgePath.getTotalLength(); } catch (e) { totalLen = 4000; }
-    forgePath.style.strokeDasharray = totalLen;
-    forgePath.style.strokeDashoffset = totalLen;
-
-    mode = 'warp'; coreTarget = 0.18;
-    ob.dataset.phase = 1; setPhase('Initializing core');
-    requestAnimationFrame(function () { ob.classList.add('booted'); });
-
-    setTimeout(function () { mode = 'vortex'; coreTarget = 0.6; ob.dataset.phase = 2; ob.classList.add('charging'); setPhase('Charging core'); }, 1100);
-
-    setTimeout(function () {
-      ob.dataset.phase = 3; setPhase('Forging core');
-      var dur = 1500, st = performance.now();
-      (function draw() {
-        var e = clamp((performance.now() - st) / dur, 0, 1);
-        forgePath.style.strokeDashoffset = totalLen * (1 - ease(e));
-        if (e < 1) requestAnimationFrame(draw);
-      })();
-    }, 2400);
-
-    setTimeout(function () {
-      mode = 'burst'; reseedBurst(); coreI = 1; coreTarget = 0.25;
-      ob.dataset.phase = 4; ob.classList.remove('charging');
-      ob.classList.add('forged', 'flashing', 'impact', 'shaking');
-      shock = performance.now(); spawnSparks();
-      if (pctEl) pctEl.textContent = 100; setPhase('Core online');
-      setTimeout(function () { ob.classList.remove('shaking'); }, 340);
-      setTimeout(function () { ob.classList.remove('impact'); }, 500);
-      setTimeout(function () { ob.classList.remove('flashing'); }, 600);
-    }, 3900);
-
-    setTimeout(function () { ob.dataset.phase = 5; setPhase('Calibrating systems'); }, 4250);
-    setTimeout(function () { mode = 'ambient'; coreTarget = 0.1; }, 4700);
-
-    setTimeout(function () {
-      var fs = performance.now();
-      (function dim() { globalFade = Math.max(0.22, 1 - (performance.now() - fs) / 900); if (globalFade > 0.22) requestAnimationFrame(dim); })();
-    }, 6000);
-
-    setTimeout(finish, 7000);
-  }
+  requestAnimationFrame(function () {
+    ob.classList.add('booted');
+    if (fill) fill.style.width = '100%';
+  });
 
   ob.addEventListener('click', finish);
-  resize(); buildParticles(); requestAnimationFrame(frame); run();
-  window.addEventListener('resize', function () { resize(); buildParticles(); });
+  setTimeout(finish, 2100);
 })();
 
 /* ---------- 3) loader reveal on enter ---------- */
