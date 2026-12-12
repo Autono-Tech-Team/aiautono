@@ -92,6 +92,7 @@
         <div class="contact-grid">
           <div class="reveal">
             <form class="form" id="contactForm">
+              <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
               <div class="field"><label for="name">Your name</label><input type="text" id="name" name="name"
                   placeholder="Jane Doe" required></div>
               <div class="field"><label for="email">Email</label><input type="email" id="email" name="email"
@@ -100,21 +101,25 @@
                   name="business" placeholder="Your company"></div>
               <div class="field"><label for="service">What do you need?</label>
                 <select id="service" name="service">
-                  <option>AI Solutions (chatbot, sales agent)</option>
-                  <option>Business Automation (workflows)</option>
-                  <option>HR &amp; Operations</option>
-                  <option>Sales &amp; Marketing Automation</option>
-                  <option>Communication Integration</option>
-                  <option>Data &amp; Analytics</option>
-                  <option>Custom Development</option>
-                  <option>Not sure yet</option>
+                  <option value="45-Day Free Trial (AI & ERP)">45-Day Free Trial (AI &amp; ERP)</option>
+                  <option value="Free Business Automation Audit">Free Business Automation Audit</option>
+                  <option value="Packages A / B / C Inquiry">Packages A / B / C Inquiry</option>
+                  <option value="AI Solutions (chatbot, sales agent)">AI Solutions (chatbot, sales agent)</option>
+                  <option value="Business Automation (workflows)">Business Automation (workflows)</option>
+                  <option value="HR & Operations">HR &amp; Operations</option>
+                  <option value="Sales & Marketing Automation">Sales &amp; Marketing Automation</option>
+                  <option value="Communication Integration">Communication Integration</option>
+                  <option value="Data & Analytics">Data &amp; Analytics</option>
+                  <option value="Custom Development">Custom Development</option>
+                  <option value="Not sure yet">Not sure yet</option>
                 </select>
               </div>
               <div class="field"><label for="message">Tell us about your biggest time-waster</label>
                 <textarea id="message" name="message"
                   placeholder="e.g. We spend hours every day replying to the same questions on Facebook..."></textarea>
               </div>
-              <button type="submit" class="btn btn-primary">Send inquiry <svg viewBox="0 0 24 24" fill="none"
+              <p id="formError" role="alert" style="display:none;color:#ff6b81;font-size:.9rem;margin:0;"></p>
+              <button type="submit" class="btn btn-primary" id="contactSubmit">Send inquiry <svg viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m22 2-7 20-4-9-9-4 20-7Z" />
                 </svg></button>

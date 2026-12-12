@@ -35,9 +35,9 @@ function ptCoverThen(cb) {
   if (REDUCE) { ob.remove(); return; }
 
   var seen = false;
-  try { seen = sessionStorage.getItem('ai_intro_seen') === '1'; } catch (e) {}
+  try { seen = sessionStorage.getItem('ai_intro_seen') === '1'; } catch (e) { }
   if (seen) { ob.remove(); return; }
-  try { sessionStorage.setItem('ai_intro_seen', '1'); } catch (e) {}
+  try { sessionStorage.setItem('ai_intro_seen', '1'); } catch (e) { }
 
   window.__introWillPlay = true;
   ptOpenInstant();
@@ -198,15 +198,69 @@ function ptCoverThen(cb) {
   items.forEach(function (el) { io.observe(el); });
 })();
 
-/* ---------- 8) contact form ---------- */
+/* ---------- 8) contact form (Web3Forms -> info@aiautono.io) ---------- */
 (function () {
   var form = document.getElementById('contactForm');
   if (!form) return;
+  var WEB3FORMS_KEY = '8d4d0967-8ca5-4b76-92f5-b8789336362f';
   var success = document.getElementById('formSuccess');
+  var errEl = document.getElementById('formError');
+  var submitBtn = document.getElementById('contactSubmit') || form.querySelector('button[type="submit"]');
+  var serviceEl = document.getElementById('service');
+
+  /* Preselect service from ?interest= query param (trial / audit / packages) */
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var interest = (params.get('interest') || '').toLowerCase();
+    var map = {
+      trial: '45-Day Free Trial (AI & ERP)',
+      audit: 'Free Business Automation Audit',
+      packages: 'Packages A / B / C Inquiry'
+    };
+    if (serviceEl && map[interest]) serviceEl.value = map[interest];
+  } catch (e) { }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    form.style.display = 'none';
-    if (success) success.classList.add('show');
+    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+    var origHtml = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending...'; }
+
+    var fd = new FormData(form);
+    var payload = {
+      access_key: WEB3FORMS_KEY,
+      from_name: 'AI AUTONO Website',
+      subject: 'New Website Inquiry — ' + (fd.get('service') || 'General'),
+      name: fd.get('name') || '',
+      email: fd.get('email') || '',
+      business: fd.get('business') || '',
+      service: fd.get('service') || '',
+      message: fd.get('message') || '',
+      botcheck: fd.get('botcheck') ? true : false
+    };
+
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.success) {
+          form.reset();
+          form.style.display = 'none';
+          if (success) success.classList.add('show');
+        } else {
+          throw new Error((data && data.message) || 'Submission failed');
+        }
+      })
+      .catch(function () {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = origHtml; }
+        if (errEl) {
+          errEl.textContent = 'Could not send right now. Please try again or email info@aiautono.io directly.';
+          errEl.style.display = 'block';
+        }
+      });
   });
 })();
 
@@ -347,12 +401,29 @@ function ptCoverThen(cb) {
   });
 })();
 
-/* newsletter (footer) */
+/* newsletter (footer -> Web3Forms) */
 (function () {
   var f = document.getElementById('newsletterForm');
   if (!f) return;
   var ok = f.parentElement.querySelector('.ok');
-  f.addEventListener('submit', function (e) { e.preventDefault(); f.reset(); if (ok) ok.classList.add('show'); });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = f.querySelector('input[type="email"]');
+    var email = inp ? inp.value.trim() : '';
+    if (!email) return;
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        access_key: '8d4d0967-8ca5-4b76-92f5-b8789336362f',
+        from_name: 'AI AUTONO Website',
+        subject: 'New Newsletter Subscriber — AI AUTONO',
+        email: email
+      })
+    }).catch(function () { });
+    f.reset();
+    if (ok) ok.classList.add('show');
+  });
 })();
 
 /* AI assistant chatbot (scripted) */
@@ -360,10 +431,10 @@ function ptCoverThen(cb) {
   var launch = document.getElementById('chatLaunch'), panel = document.getElementById('chatPanel');
   if (!launch || !panel) return;
   var body = document.getElementById('chatBody'),
-      closeB = document.getElementById('chatClose'),
-      form = document.getElementById('chatForm'),
-      text = document.getElementById('chatText'),
-      sugg = document.getElementById('chatSugg');
+    closeB = document.getElementById('chatClose'),
+    form = document.getElementById('chatForm'),
+    text = document.getElementById('chatText'),
+    sugg = document.getElementById('chatSugg');
 
   var KB = [
     { k: ['service', 'offer', 'do you do', 'what do', 'help with', 'can you'], a: "We build AI &amp; automation for SMEs: AI chatbots &amp; sales agents, workflow automation (n8n), HR systems, CRM &amp; marketing automation, and custom dashboards. Which area interests you?" },
@@ -439,7 +510,7 @@ function ptCoverThen(cb) {
   }
 
   function saveTheme(theme) {
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { }
   }
 
   function currentTheme() {
