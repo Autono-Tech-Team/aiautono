@@ -503,19 +503,55 @@ html.theme-ready .theme-toggle {
 /* 16. ============ ONBOARDING — "Core Ignition & Logo Forge" (home only) ============ */
 #ob {
   position:fixed; inset:0; z-index:60;
-  background:radial-gradient(circle at 50% 45%, rgba(138,43,226,.18), transparent 48%), #0b021a;
+  background:radial-gradient(circle at 50% 48%, rgba(138,43,226,.16), transparent 44%), #0b021a;
   color:#f7f3ff;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   text-align:center; overflow:hidden; transition:opacity .55s ease; cursor:pointer;
 }
 #ob.done { opacity:0; pointer-events:none; }
-.ob-clean { display:flex; flex-direction:column; align-items:center; gap:.8rem; opacity:0; transform:translateY(8px); transition:opacity .5s ease, transform .5s ease; }
-#ob.booted .ob-clean { opacity:1; transform:none; }
-.ob-mark { width:clamp(110px,18vw,155px); height:auto; filter:drop-shadow(0 0 28px rgba(209,79,255,.55)); margin-bottom:.6rem; }
-.ob-brand { font-family:var(--font-hero); font-size:clamp(1.2rem,2.4vw,1.7rem); letter-spacing:.14em; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.ob-sub { font-family:var(--font-mono); font-size:.72rem; letter-spacing:.28em; color:#8f7ca8; text-transform:uppercase; }
-.ob-progress { position:fixed; bottom:38px; left:50%; transform:translateX(-50%); width:min(220px,55vw); height:2px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
-.ob-progress span { display:block; height:100%; width:0; background:linear-gradient(90deg, #8a2be2, #d14fff, #ffc857); transition:width 1.8s cubic-bezier(.25,.8,.25,1); }
+#obFx { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+.ob-stage-wrap { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; }
+.ob-logo-box { position:relative; display:grid; place-items:center; transition:transform .65s cubic-bezier(.22,1,.36,1); }
+.ob-mark {
+  width:clamp(130px,20vw,185px); height:auto; opacity:0; transform:scale(.82);
+  filter:drop-shadow(0 0 28px rgba(209,79,255,.55));
+  transition:opacity .65s ease, transform .65s cubic-bezier(.22,1,.36,1), filter .65s ease;
+}
+#ob[data-stage="2"] .ob-mark,
+#ob[data-stage="3"] .ob-mark,
+#ob[data-stage="4"] .ob-mark { opacity:1; transform:scale(1); }
+#ob[data-stage="3"] .ob-mark { filter:drop-shadow(0 0 40px rgba(209,79,255,.85)); }
+#ob[data-stage="4"] .ob-logo-box { transform:translateY(-22px) scale(.92); }
+.ob-pulse {
+  position:absolute; width:220px; height:220px; border-radius:50%;
+  border:1px solid rgba(177,69,255,.45); opacity:0; transform:scale(.55); pointer-events:none;
+}
+#ob[data-stage="3"] .ob-pulse { animation:obPulseRing 1.05s cubic-bezier(.16,1,.3,1) forwards; }
+@keyframes obPulseRing {
+  0%   { opacity:.75; transform:scale(.65); }
+  100% { opacity:0; transform:scale(2.15); }
+}
+.ob-lockup {
+  display:flex; flex-direction:column; align-items:center; gap:.55rem;
+  max-height:0; opacity:0; overflow:hidden; transform:translateY(12px);
+  transition:max-height .6s ease, opacity .6s ease, transform .6s ease;
+}
+#ob[data-stage="4"] .ob-lockup { max-height:140px; opacity:1; transform:translateY(-4px); }
+.ob-brand { font-family:var(--font-hero); font-size:clamp(1.25rem,2.4vw,1.75rem); letter-spacing:.14em; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.ob-sub { font-family:var(--font-mono); font-size:.74rem; letter-spacing:.28em; color:#ffc857; text-transform:uppercase; }
+.ob-status {
+  position:fixed; bottom:46px; left:50%; transform:translateX(-50%); z-index:2;
+  font-family:var(--font-mono); font-size:.72rem; letter-spacing:.32em;
+  color:rgba(184,168,212,.72); text-transform:uppercase; transition:opacity .35s ease;
+}
+#ob[data-stage="4"] .ob-status { opacity:0; }
+.ob-progress {
+  position:fixed; bottom:38px; left:50%; transform:translateX(-50%); z-index:2;
+  width:min(220px,55vw); height:2px; background:rgba(255,255,255,.1); border-radius:2px;
+  overflow:hidden; opacity:0; transition:opacity .35s ease;
+}
+#ob[data-stage="4"] .ob-progress { opacity:1; }
+.ob-progress span { display:block; height:100%; width:0; background:linear-gradient(90deg, #8a2be2, #d14fff, #ffc857); transition:width 1.15s cubic-bezier(.25,.8,.25,1); }
 #ob #fx { position:absolute; inset:0; z-index:1; }
 
 /* HUD frame */

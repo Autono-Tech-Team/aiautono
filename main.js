@@ -28,7 +28,7 @@ function ptCoverThen(cb) {
   setTimeout(function () { if (cb) cb(); }, 440);
 }
 
-/* ---------- 2) ONBOARDING: Clean AI Autono Splash (home only, matches live aiautono.io) ---------- */
+/* ---------- 2) ONBOARDING: 4-Stage Intro (INITIALIZING -> CONNECTING -> CONNECTED -> Lockup + Progress) ---------- */
 (function () {
   var ob = document.getElementById('ob');
   if (!ob) return;
@@ -43,23 +43,89 @@ function ptCoverThen(cb) {
   ptOpenInstant();
   document.body.classList.add('no-scroll');
 
+  var statusEl = document.getElementById('obStatus');
   var fill = document.getElementById('obFill');
+  var canvas = document.getElementById('obFx');
+  var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
   var finished = false;
+
+  // Floating purple & gold particles converging toward center during stages 1-2
+  var pts = [], W = 0, H = 0, DPR = 1, stage = 1;
+  if (ctx) {
+    var resize = function () {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * DPR; canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    };
+    resize();
+    for (var i = 0; i < 18; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var dist = 90 + Math.random() * 170;
+      pts.push({
+        x: W / 2 + Math.cos(ang) * dist,
+        y: H / 2 + Math.sin(ang) * dist,
+        r: 1.6 + Math.random() * 1.8,
+        gold: i % 2 === 0,
+        alpha: 0.75 + Math.random() * 0.25
+      });
+    }
+    (function draw() {
+      if (finished) return;
+      ctx.clearRect(0, 0, W, H);
+      for (var k = 0; k < pts.length; k++) {
+        var p = pts[k];
+        if (stage === 1) {
+          p.x += (W / 2 - p.x) * 0.018;
+          p.y += (H / 2 - p.y) * 0.018;
+        } else if (stage === 2) {
+          p.x += (W / 2 - p.x) * 0.035;
+          p.y += (H / 2 - p.y) * 0.035;
+          p.alpha = Math.max(0, p.alpha - 0.012);
+        } else {
+          p.alpha = Math.max(0, p.alpha - 0.03);
+        }
+        if (p.alpha <= 0.01) continue;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.gold
+          ? 'rgba(255,200,87,' + p.alpha + ')'
+          : 'rgba(177,69,255,' + p.alpha + ')';
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    })();
+  }
+
+  function setStage(n, label) {
+    stage = n;
+    ob.setAttribute('data-stage', String(n));
+    if (statusEl && label) statusEl.textContent = label;
+  }
+
   function finish() {
     if (finished) return;
     finished = true;
     ob.classList.add('done');
     document.body.classList.remove('no-scroll');
-    setTimeout(function () { ob.remove(); }, 650);
+    setTimeout(function () { ob.remove(); }, 600);
   }
 
-  requestAnimationFrame(function () {
-    ob.classList.add('booted');
-    if (fill) fill.style.width = '100%';
-  });
+  // Stage 1: INITIALIZING (0ms - 850ms)
+  setStage(1, 'INITIALIZING');
+  // Stage 2: CONNECTING (850ms - 1700ms)
+  setTimeout(function () { if (!finished) setStage(2, 'CONNECTING'); }, 850);
+  // Stage 3: CONNECTED + expanding pulse ring (1700ms - 2500ms)
+  setTimeout(function () { if (!finished) setStage(3, 'CONNECTED'); }, 1700);
+  // Stage 4: Brand Lockup (AI AUTONO / SCALE YOUR TIME) + Progress Bar (2500ms - 3850ms)
+  setTimeout(function () {
+    if (finished) return;
+    setStage(4, '');
+    requestAnimationFrame(function () { if (fill) fill.style.width = '100%'; });
+  }, 2500);
 
   ob.addEventListener('click', finish);
-  setTimeout(finish, 2100);
+  setTimeout(finish, 3900);
 })();
 
 /* ---------- 3) loader reveal on enter ---------- */
