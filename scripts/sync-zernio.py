@@ -91,14 +91,15 @@ def extract_list(resp):
     return []
 
 
-def find_facebook_account_id(api_key: str) -> str:
+def find_facebook_account_ids(api_key: str):
     explicit = os.environ.get("ZERNIO_ACCOUNT_ID", "").strip()
     if explicit:
-        return explicit
+        return [explicit]
 
     _, _, resp = api_request("/accounts?platform=facebook&limit=50", api_key)
     accounts = resp.get("accounts") or extract_list(resp)
 
+    matches = []
     for acc in accounts:
         label = " ".join(
             str(acc.get(k) or "")
@@ -106,14 +107,21 @@ def find_facebook_account_id(api_key: str) -> str:
         ).lower()
         if "autono" in label:
             acc_id = acc.get("id") or acc.get("_id") or acc.get("accountId")
+            created = str(acc.get("createdAt") or acc.get("connectedAt") or "")
             if acc_id:
-                print(f"[sync] Auto-detected Facebook account: {label.strip()} ({acc_id})")
-                return str(acc_id)
+                matches.append((created, str(acc_id), label.strip()))
 
-    raise RuntimeError(
-        "Could not auto-detect 'Ai Autono' Facebook account in Zernio. "
-        "Please set ZERNIO_ACCOUNT_ID explicitly."
-    )
+    if not matches:
+        raise RuntimeError(
+            "Could not auto-detect 'Ai Autono' Facebook account in Zernio. "
+            "Please set ZERNIO_ACCOUNT_ID explicitly."
+        )
+
+    # Prefer the most recently connected Ai Autono account first
+    matches.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    for _, acc_id, label in matches:
+        print(f"[sync] Found Facebook account: {label} ({acc_id})")
+    return [m[1] for m in matches]
 
 
 def trigger_and_wait_external_sync(account_id: str, api_key: str):
@@ -356,9 +364,17 @@ def main():
         sys.exit(1)
 
     articles, videos = load_existing_data()
-    account_id = find_facebook_account_id(api_key)
-    trigger_and_wait_external_sync(account_id, api_key)
-    zernio_posts = fetch_zernio_posts(account_id, api_key)
+    account_ids = find_facebook_account_ids(api_key)
+    zernio_posts = []
+    for account_id in account_ids:
+        print(f"[sync] Trying Facebook account: {account_id}")
+        trigger_and_wait_external_sync(account_id, api_key)
+        batch = fetch_zernio_posts(account_id, api_key)
+        if batch:
+            zernio_posts.extend(batch)
+            # If we got real external posts, no need to fall back to older account
+            if len(batch) > 1:
+                break
 
     existing_art_ids = {str(a.get("source_id")) for a in articles if a.get("source_id")}
     existing_art_keys = {(a.get("title", "").strip().lower(), a.get("published_at", "")) for a in articles}
