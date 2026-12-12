@@ -3,13 +3,13 @@
 AI AUTONO — Zernio Facebook Auto-Sync Script
 --------------------------------------------
 Fetches recent posts (articles) and videos/reels from the connected
-"Ai Autono" Facebook Page via Zernio API v2, downloads cover images
-locally into `uploads/` (so Facebook CDN URLs never expire), and
-merges new items into `resources-data.js` without removing existing
-articles or videos.
+"Ai Autono" Facebook Page via Zernio API v2, polls the async sync job
+until complete, downloads cover images locally into `uploads/` (so
+Facebook CDN URLs never expire), and merges new items into
+`resources-data.js` without removing existing articles or videos.
 
 Environment variables:
-  ZERNIO_API_KEY     (required) Your Zernio API key (Read-only is enough)
+  ZERNIO_API_KEY     (required) Your Zernio API key
   ZERNIO_ACCOUNT_ID  (optional) Explicit Facebook account ID; auto-detected
                                 by matching "Ai Autono" if omitted.
 
@@ -23,26 +23,29 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "resources-data.js"
 UPLOADS_DIR = ROOT / "uploads"
 API_BASE = "https://api.zernio.com/v2"
-USER_AGENT = "AI-Autono-Website-Sync/1.0"
+USER_AGENT = "AI-Autono-Website-Sync/1.1"
 
 
-def api_request(path: str, api_key: str, method: str = "GET", body=None):
+def api_request(path: str, api_key: str, method: str = "GET", body=None, extra_headers=None):
     url = path if path.startswith("http") else f"{API_BASE}{path}"
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Accept": "application/json",
         "User-Agent": USER_AGENT,
     }
+    if extra_headers:
+        headers.update(extra_headers)
     data = None
     if body is not None:
         headers["Content-Type"] = "application/json"
@@ -50,7 +53,8 @@ def api_request(path: str, api_key: str, method: str = "GET", body=None):
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     with urllib.request.urlopen(req, timeout=30) as resp:
         raw = resp.read().decode("utf-8")
-        return json.loads(raw) if raw.strip() else {}
+        parsed = json.loads(raw) if raw.strip() else {}
+        return resp.status, dict(resp.headers), parsed
 
 
 def load_existing_data():
@@ -71,15 +75,24 @@ def save_data(articles, videos):
     DATA_FILE.write_text(out, encoding="utf-8")
 
 
+def extract_list(resp):
+    if isinstance(resp, list):
+        return resp
+    if isinstance(resp, dict):
+        for k in ("externalPosts", "posts", "items", "data", "results", "records"):
+            v = resp.get(k)
+            if isinstance(v, list):
+                return v
+    return []
+
+
 def find_facebook_account_id(api_key: str) -> str:
     explicit = os.environ.get("ZERNIO_ACCOUNT_ID", "").strip()
     if explicit:
         return explicit
 
-    resp = api_request("/accounts?platform=facebook&limit=50", api_key)
-    accounts = resp.get("accounts") or resp.get("data") or resp.get("items") or []
-    if not isinstance(accounts, list):
-        accounts = []
+    _, _, resp = api_request("/accounts?platform=facebook&limit=50", api_key)
+    accounts = resp.get("accounts") or extract_list(resp)
 
     for acc in accounts:
         label = " ".join(
@@ -98,59 +111,70 @@ def find_facebook_account_id(api_key: str) -> str:
     )
 
 
-def trigger_external_sync(account_id: str, api_key: str):
-    """Best-effort trigger for immediate external sync (skipped gracefully on Read-only keys)."""
+def trigger_and_wait_external_sync(account_id: str, api_key: str):
+    """Trigger immediate Facebook external-post sync and poll the 202 job until completion."""
+    now_tag = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
+    idem_key = hashlib.sha256(f"{account_id}-{now_tag}".encode()).hexdigest()[:24]
     try:
-        key = hashlib.sha256(f"{account_id}-{datetime.utcnow().strftime('%Y%m%d%H')}".encode()).hexdigest()[:24]
-        req = urllib.request.Request(
-            f"{API_BASE}/accounts/{urllib.parse.quote(account_id)}/external-posts/syncs",
-            data=b"{}",
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "Idempotency-Key": key,
-                "User-Agent": USER_AGENT,
-            },
+        status, headers, payload = api_request(
+            f"/accounts/{urllib.parse.quote(account_id)}/external-posts/syncs",
+            api_key,
             method="POST",
+            body={},
+            extra_headers={"Idempotency-Key": idem_key},
         )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            print(f"[sync] Triggered external sync (HTTP {resp.status})")
+        print(f"[sync] Triggered external sync (HTTP {status})")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403, 405):
-            print(f"[sync] Skipping manual sync trigger (HTTP {e.code}, read-only key — using Zernio background sync)")
+            print(f"[sync] Skipping manual sync trigger (HTTP {e.code}, read-only key)")
         else:
-            print(f"[sync] Note: manual sync trigger returned HTTP {e.code}; continuing with cached posts")
+            print(f"[sync] Note: manual sync trigger returned HTTP {e.code}; continuing")
+        return
     except Exception as e:
         print(f"[sync] Note: manual sync trigger skipped ({e})")
+        return
+
+    job_obj = payload.get("job") if isinstance(payload, dict) and isinstance(payload.get("job"), dict) else payload
+    job_id = job_obj.get("id") if isinstance(job_obj, dict) else None
+    location = headers.get("Location") or headers.get("location")
+    poll_path = location or (f"/jobs/{urllib.parse.quote(str(job_id))}" if job_id else None)
+
+    if not poll_path:
+        print("[sync] Waiting 8s for background sync...")
+        time.sleep(8)
+        return
+
+    print(f"[sync] Polling sync job: {poll_path}")
+    for attempt in range(20):
+        time.sleep(2.5)
+        try:
+            _, _, jresp = api_request(poll_path, api_key)
+            j = jresp.get("job") if isinstance(jresp, dict) and isinstance(jresp.get("job"), dict) else jresp
+            jstatus = str(j.get("status") or "").lower()
+            if jstatus in ("succeeded", "completed", "done"):
+                print(f"[sync] Sync job finished ({jstatus}): {json.dumps(j.get('result') or {}, ensure_ascii=False)[:200]}")
+                return
+            if jstatus in ("failed", "error", "cancelled"):
+                print(f"[sync] Sync job ended with status={jstatus}: {json.dumps(j.get('errors') or j, ensure_ascii=False)[:240]}")
+                return
+        except Exception as e:
+            print(f"[sync] Poll attempt {attempt + 1} note: {e}")
+    print("[sync] Poll timeout reached — proceeding to fetch synced posts")
 
 
 def fetch_zernio_posts(account_id: str, api_key: str):
     posts = []
     seen = set()
 
-    endpoints = [
-        f"/accounts/{urllib.parse.quote(account_id)}/external-posts?limit=50",
-        f"/posts?accountId={urllib.parse.quote(account_id)}&status=published&limit=50",
-    ]
-    for ep in endpoints:
-        try:
-            resp = api_request(ep, api_key)
-        except urllib.error.HTTPError as e:
-            print(f"[sync] Warning: GET {ep} returned HTTP {e.code}")
-            continue
-        except Exception as e:
-            print(f"[sync] Warning: GET {ep} failed: {e}")
-            continue
-
-        batch = (
-            resp.get("posts")
-            or resp.get("externalPosts")
-            or resp.get("data")
-            or resp.get("items")
-            or []
-        )
-        if not isinstance(batch, list):
-            continue
+    # 1. External posts (native Facebook Page posts & videos/reels)
+    ep_ext = f"/accounts/{urllib.parse.quote(account_id)}/external-posts?limit=50"
+    try:
+        _, _, resp = api_request(ep_ext, api_key)
+        batch = extract_list(resp)
+        top_keys = list(resp.keys()) if isinstance(resp, dict) else [type(resp).__name__]
+        print(f"[sync] GET external-posts -> {len(batch)} items (keys={top_keys})")
+        if batch and isinstance(batch[0], dict):
+            print(f"[sync] Sample external-post keys: {list(batch[0].keys())}")
         for item in batch:
             pid = str(item.get("id") or item.get("_id") or item.get("platformPostId") or item.get("url") or "")
             if pid and pid in seen:
@@ -158,6 +182,40 @@ def fetch_zernio_posts(account_id: str, api_key: str):
             if pid:
                 seen.add(pid)
             posts.append(item)
+    except urllib.error.HTTPError as e:
+        print(f"[sync] Warning: GET {ep_ext} returned HTTP {e.code}")
+    except Exception as e:
+        print(f"[sync] Warning: GET {ep_ext} failed: {e}")
+
+    # 2. Also fetch Zernio-published posts (filtered client-side by account_id)
+    try:
+        _, _, resp2 = api_request("/posts?limit=50", api_key)
+        batch2 = extract_list(resp2)
+        matched = 0
+        for item in batch2:
+            item_acc = str(item.get("accountId") or "")
+            platforms = item.get("platforms") or []
+            belongs = (item_acc == account_id) or any(
+                str(p.get("accountId") or (p.get("account") or {}).get("id") or "") == account_id
+                for p in platforms
+                if isinstance(p, dict)
+            )
+            if not belongs:
+                continue
+            if str(item.get("status") or "").lower() not in ("published", "completed", ""):
+                continue
+            pid = str(item.get("id") or item.get("_id") or item.get("url") or "")
+            if pid and pid in seen:
+                continue
+            if pid:
+                seen.add(pid)
+            posts.append(item)
+            matched += 1
+        print(f"[sync] GET /posts -> {matched} matched published items for account")
+    except urllib.error.HTTPError as e:
+        print(f"[sync] Note: GET /posts returned HTTP {e.code}")
+    except Exception as e:
+        print(f"[sync] Note: GET /posts failed: {e}")
 
     print(f"[sync] Retrieved {len(posts)} total posts from Zernio")
     return posts
@@ -173,7 +231,7 @@ def extract_date(post) -> str:
     )
     if isinstance(raw, str) and len(raw) >= 10:
         return raw[:10]
-    return datetime.utcnow().strftime("%Y-%m-%d")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
 def extract_title(text: str) -> str:
@@ -196,25 +254,42 @@ def infer_category(text: str, is_video: bool) -> str:
     return "Updates" if is_video else "Growth"
 
 
-def is_video_post(post) -> bool:
+def extract_post_url(post) -> str:
+    for k in ("url", "platformPostUrl", "permalink", "permalinkUrl", "postUrl"):
+        if post.get(k):
+            return str(post[k]).strip()
+    for p in post.get("platforms") or []:
+        if isinstance(p, dict):
+            for k in ("platformPostUrl", "url", "permalink"):
+                if p.get(k):
+                    return str(p[k]).strip()
+    return ""
+
+
+def is_video_post(post, post_url: str) -> bool:
     mtype = str(post.get("mediaType") or post.get("type") or "").lower()
     if mtype in ("video", "reel", "reels"):
         return True
-    url = str(post.get("url") or post.get("platformPostUrl") or post.get("permalink") or "").lower()
-    if "/reel/" in url or "/videos/" in url or "fb.watch" in url:
+    low_u = post_url.lower()
+    if "/reel/" in low_u or "/videos/" in low_u or "fb.watch" in low_u:
         return True
     for item in post.get("mediaItems") or post.get("media") or []:
-        if str(item.get("type") or "").lower() in ("video", "reel"):
+        if isinstance(item, dict) and str(item.get("type") or "").lower() in ("video", "reel"):
             return True
     return False
 
 
 def pick_image_url(post) -> str:
     for item in post.get("mediaItems") or post.get("media") or []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("mediaStatus", "available") != "available":
+            continue
+        if item.get("thumbnailUrl"):
+            return str(item["thumbnailUrl"])
         if str(item.get("type") or "").lower() == "image" and item.get("url"):
-            if item.get("mediaStatus", "available") == "available":
-                return str(item["url"])
-    for k in ("thumbnailUrl", "thumbnail", "imageUrl", "image"):
+            return str(item["url"])
+    for k in ("thumbnailUrl", "thumbnail", "imageUrl", "image", "coverImage"):
         if post.get(k):
             return str(post[k])
     return ""
@@ -224,12 +299,12 @@ def download_image(url: str, dry_run: bool = False) -> str:
     if not url or not url.startswith(("http://", "https://")):
         return ""
     h = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
-    rel = f"/uploads/fb_{h}.jpg"
-    dest = UPLOADS_DIR / f"fb_{h}.jpg"
-    if dest.exists() and dest.stat().st_size > 1024:
-        return rel
+    for ext in (".jpg", ".png", ".webp"):
+        existing = UPLOADS_DIR / f"fb_{h}{ext}"
+        if existing.exists() and existing.stat().st_size > 1024:
+            return f"/uploads/fb_{h}{ext}"
     if dry_run:
-        return rel
+        return f"/uploads/fb_{h}.jpg"
     try:
         UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -240,9 +315,8 @@ def download_image(url: str, dry_run: bool = False) -> str:
                 return ""
             ext = ".png" if "png" in ct else (".webp" if "webp" in ct else ".jpg")
             dest = UPLOADS_DIR / f"fb_{h}{ext}"
-            rel = f"/uploads/fb_{h}{ext}"
             dest.write_bytes(data)
-            return rel
+            return f"/uploads/fb_{h}{ext}"
     except Exception as e:
         print(f"[sync] Could not download image {url[:60]}...: {e}")
         return ""
@@ -261,7 +335,7 @@ def main():
 
     articles, videos = load_existing_data()
     account_id = find_facebook_account_id(api_key)
-    trigger_external_sync(account_id, api_key)
+    trigger_and_wait_external_sync(account_id, api_key)
     zernio_posts = fetch_zernio_posts(account_id, api_key)
 
     existing_art_ids = {str(a.get("source_id")) for a in articles if a.get("source_id")}
@@ -278,12 +352,12 @@ def main():
 
     for post in zernio_posts:
         source_id = str(post.get("id") or post.get("_id") or post.get("platformPostId") or "")
-        body = (post.get("content") or post.get("text") or post.get("message") or "").strip()
-        post_url = str(post.get("url") or post.get("platformPostUrl") or post.get("permalink") or "").strip()
+        body = (post.get("content") or post.get("text") or post.get("message") or post.get("caption") or "").strip()
+        post_url = extract_post_url(post)
         published_at = extract_date(post)
         title = extract_title(body)
 
-        if is_video_post(post):
+        if is_video_post(post, post_url):
             if not post_url:
                 continue
             norm_u = normalize_url(post_url)
@@ -307,13 +381,13 @@ def main():
             existing_vid_urls.add(norm_u)
             existing_vid_keys.add((title.lower(), published_at))
         else:
-            if len(body) < 40:
+            if len(body) < 30:
                 continue
             if (source_id and source_id in existing_art_ids) or (title.lower(), published_at) in existing_art_keys:
                 continue
             img_local = download_image(pick_image_url(post), dry_run=dry_run)
             if not img_local:
-                # Only publish synced articles that have a saved local cover image
+                print(f"[sync] Skipped text-only/no-image post: {title[:50]}")
                 continue
             articles.insert(0, {
                 "id": next_art_id,
