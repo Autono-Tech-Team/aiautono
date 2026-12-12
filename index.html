@@ -83,6 +83,17 @@
       <a href="contact.html" class="btn btn-primary">Book a consultation</a>
     </nav>
     <div class="nav-actions">
+      <div class="lang-switch" id="langSwitch">
+        <button type="button" class="lang-btn" id="langBtn" aria-haspopup="true" aria-expanded="false" aria-label="Select language">
+          <span id="langCurrent">EN</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="lang-menu" id="langMenu" role="menu">
+          <button type="button" role="menuitem" data-set-lang="en">English (EN)</button>
+          <button type="button" role="menuitem" data-set-lang="my">မြန်မာ (MY)</button>
+          <button type="button" role="menuitem" data-set-lang="th">ไทย (TH)</button>
+        </div>
+      </div>
       <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to light mode" aria-pressed="false"
         title="Switch to light mode">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -465,6 +476,7 @@
   </div>
   <script src="social-config.js"></script>
   <script src="hero-3d.js"></script>
+  <script src="i18n.js"></script>
   <script src="main.js"></script>
 </body>
 

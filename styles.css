@@ -1199,3 +1199,80 @@ html.theme-ready .theme-toggle {
 :root[data-theme="light"] .roi-controls input[type=range]::-webkit-slider-thumb { box-shadow:0 2px 8px rgba(107,29,170,.3); }
 :root[data-theme="light"] .msg.bot { background:#f3effc; border-color:rgba(107,29,170,.1); }
 :root[data-theme="light"] #pt .pt-logo { filter:drop-shadow(0 6px 14px rgba(107,29,170,.25)); }
+
+/* ===================== 24. Multi-Language Switcher (EN / MY / TH) ===================== */
+.lang-switch { position:relative; flex-shrink:0; }
+.lang-btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:.3rem;
+  height:40px; padding:0 .72rem; border-radius:10px;
+  border:1px solid var(--border-strong); background:var(--surface); color:var(--text);
+  font-family:var(--font-mono); font-size:.76rem; font-weight:700; letter-spacing:.08em;
+  cursor:pointer; transition:border-color .2s ease, background .2s ease, color .2s ease;
+}
+.lang-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+.lang-btn:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+.lang-btn svg { width:13px; height:13px; transition:transform .2s ease; }
+.lang-switch.open .lang-btn svg { transform:rotate(180deg); }
+.lang-menu {
+  position:absolute; top:calc(100% + .5rem); right:0; min-width:150px; padding:.4rem;
+  border-radius:12px; background:var(--surface); border:1px solid var(--border-strong);
+  box-shadow:var(--chat-shadow); display:flex; flex-direction:column; gap:.2rem;
+  opacity:0; visibility:hidden; transform:translateY(-6px); pointer-events:none;
+  transition:opacity .2s ease, transform .2s ease, visibility .2s ease; z-index:60;
+}
+.lang-switch.open .lang-menu { opacity:1; visibility:visible; transform:none; pointer-events:auto; }
+.lang-menu button {
+  width:100%; text-align:left; padding:.55rem .8rem; border-radius:8px; border:0;
+  background:transparent; color:var(--text); font-family:"Noto Sans Myanmar","Noto Sans Thai",var(--font-sans);
+  font-size:.86rem; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+  transition:background .15s ease, color .15s ease;
+}
+.lang-menu button:hover { background:var(--card-icon-bg); color:var(--cyan); }
+.lang-menu button.active { background:var(--card-icon-bg); color:var(--cyan); font-weight:700; }
+.lang-menu button.active::after { content:"\2713"; font-size:.8rem; }
+
+/* Language-specific typography for crisp Myanmar & Thai rendering */
+:root[data-lang="my"] body {
+  font-family:"Noto Sans Myanmar", var(--font-sans);
+  line-height:1.78;
+}
+:root[data-lang="my"] h1,
+:root[data-lang="my"] h2,
+:root[data-lang="my"] h3,
+:root[data-lang="my"] .section-title,
+:root[data-lang="my"] .eyebrow,
+:root[data-lang="my"] .nav-links a,
+:root[data-lang="my"] .nav-dropdown-btn {
+  font-family:"Noto Sans Myanmar", var(--font-display);
+  letter-spacing:.01em;
+}
+:root[data-lang="my"] .hero-3d-wrap h1 {
+  font-family:"Noto Sans Myanmar", var(--font-hero);
+  font-size:clamp(26px, 4.2vw, 54px);
+  white-space:normal;
+  line-height:1.25;
+}
+:root[data-lang="th"] body {
+  font-family:"Noto Sans Thai", var(--font-sans);
+  line-height:1.72;
+}
+:root[data-lang="th"] h1,
+:root[data-lang="th"] h2,
+:root[data-lang="th"] h3,
+:root[data-lang="th"] .section-title,
+:root[data-lang="th"] .eyebrow,
+:root[data-lang="th"] .nav-links a,
+:root[data-lang="th"] .nav-dropdown-btn {
+  font-family:"Noto Sans Thai", var(--font-display);
+  letter-spacing:.01em;
+}
+:root[data-lang="th"] .hero-3d-wrap h1 {
+  font-family:"Noto Sans Thai", var(--font-hero);
+  font-size:clamp(26px, 4.2vw, 56px);
+  white-space:normal;
+  line-height:1.2;
+}
+@media (max-width:520px) {
+  .lang-btn { height:36px; padding:0 .55rem; font-size:.72rem; }
+  .theme-toggle { width:36px; height:36px; }
+}
