@@ -100,7 +100,14 @@ function ptCoverThen(cb) {
   function setStage(n, label) {
     stage = n;
     ob.setAttribute('data-stage', String(n));
-    if (statusEl && label) statusEl.textContent = label;
+    if (statusEl && label) {
+      statusEl.classList.add('fade');
+      setTimeout(function () {
+        if (finished) return;
+        statusEl.textContent = label;
+        statusEl.classList.remove('fade');
+      }, 160);
+    }
   }
 
   function finish() {
@@ -108,24 +115,27 @@ function ptCoverThen(cb) {
     finished = true;
     ob.classList.add('done');
     document.body.classList.remove('no-scroll');
-    setTimeout(function () { ob.remove(); }, 600);
+    setTimeout(function () { ob.remove(); }, 650);
   }
 
-  // Stage 1: INITIALIZING (0ms - 850ms)
-  setStage(1, 'INITIALIZING');
-  // Stage 2: CONNECTING (850ms - 1700ms)
-  setTimeout(function () { if (!finished) setStage(2, 'CONNECTING'); }, 850);
-  // Stage 3: CONNECTED + expanding pulse ring (1700ms - 2500ms)
-  setTimeout(function () { if (!finished) setStage(3, 'CONNECTED'); }, 1700);
-  // Stage 4: Brand Lockup (AI AUTONO / SCALE YOUR TIME) + Progress Bar (2500ms - 3850ms)
+  // Balanced smooth pacing (~5.5s total)
+  // Stage 1: INITIALIZING (0ms - 1300ms)
+  ob.setAttribute('data-stage', '1');
+  if (statusEl) statusEl.textContent = 'INITIALIZING';
+  // Stage 2: CONNECTING (1300ms - 2600ms)
+  setTimeout(function () { if (!finished) setStage(2, 'CONNECTING'); }, 1300);
+  // Stage 3: CONNECTED + expanding pulse ring (2600ms - 3800ms)
+  setTimeout(function () { if (!finished) setStage(3, 'CONNECTED'); }, 2600);
+  // Stage 4: Brand Lockup (AI AUTONO / SCALE YOUR TIME) + Progress Bar (3800ms - 5500ms)
   setTimeout(function () {
     if (finished) return;
-    setStage(4, '');
+    stage = 4;
+    ob.setAttribute('data-stage', '4');
     requestAnimationFrame(function () { if (fill) fill.style.width = '100%'; });
-  }, 2500);
+  }, 3800);
 
   ob.addEventListener('click', finish);
-  setTimeout(finish, 3900);
+  setTimeout(finish, 5500);
 })();
 
 /* ---------- 3) loader reveal on enter ---------- */

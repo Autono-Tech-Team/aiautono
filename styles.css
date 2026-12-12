@@ -542,8 +542,9 @@ html.theme-ready .theme-toggle {
 .ob-status {
   position:fixed; bottom:46px; left:50%; transform:translateX(-50%); z-index:2;
   font-family:var(--font-mono); font-size:.72rem; letter-spacing:.32em;
-  color:rgba(184,168,212,.72); text-transform:uppercase; transition:opacity .35s ease;
+  color:rgba(184,168,212,.72); text-transform:uppercase; transition:opacity .28s ease;
 }
+.ob-status.fade { opacity:0; }
 #ob[data-stage="4"] .ob-status { opacity:0; }
 .ob-progress {
   position:fixed; bottom:38px; left:50%; transform:translateX(-50%); z-index:2;
@@ -551,7 +552,7 @@ html.theme-ready .theme-toggle {
   overflow:hidden; opacity:0; transition:opacity .35s ease;
 }
 #ob[data-stage="4"] .ob-progress { opacity:1; }
-.ob-progress span { display:block; height:100%; width:0; background:linear-gradient(90deg, #8a2be2, #d14fff, #ffc857); transition:width 1.15s cubic-bezier(.25,.8,.25,1); }
+.ob-progress span { display:block; height:100%; width:0; background:linear-gradient(90deg, #8a2be2, #d14fff, #ffc857); transition:width 1.45s cubic-bezier(.25,.8,.25,1); }
 #ob #fx { position:absolute; inset:0; z-index:1; }
 
 /* HUD frame */
