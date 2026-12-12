@@ -99,8 +99,8 @@ function ptCoverThen(cb) {
     coreI += (coreTarget - coreI) * 0.06;
     if (coreI > 0.02) {
       var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.2);
-      g.addColorStop(0, 'rgba(150,210,255,' + (coreI * 0.5 * globalFade) + ')');
-      g.addColorStop(1, 'rgba(150,210,255,0)');
+      g.addColorStop(0, 'rgba(209,79,255,' + (coreI * 0.5 * globalFade) + ')');
+      g.addColorStop(1, 'rgba(209,79,255,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
 
@@ -126,10 +126,10 @@ function ptCoverThen(cb) {
       alpha *= globalFade;
       var x = cx + Math.cos(p.a) * p.r, y = cy + Math.sin(p.a) * p.r;
       var px = cx + Math.cos(p.a) * p.pr, py = cy + Math.sin(p.a) * p.pr;
-      ctx.strokeStyle = 'rgba(150,220,255,' + alpha + ')';
+      ctx.strokeStyle = 'rgba(209,79,255,' + alpha + ')';
       ctx.lineWidth = (mode === 'warp' ? 1.4 : 1) * DPR;
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
-      if (mode !== 'warp') { ctx.beginPath(); ctx.arc(x, y, 1.2 * DPR, 0, 6.283); ctx.fillStyle = 'rgba(205,238,255,' + alpha + ')'; ctx.fill(); }
+      if (mode !== 'warp') { ctx.beginPath(); ctx.arc(x, y, 1.2 * DPR, 0, 6.283); ctx.fillStyle = 'rgba(235,190,255,' + alpha + ')'; ctx.fill(); }
     }
 
     if (shock) { var es = (now - shock) / 720; if (es >= 1) shock = null; else { var c = logoCenter();
@@ -491,7 +491,7 @@ function ptCoverThen(cb) {
 /* Theme toggle & OS preference sync (does NOT initialize theme; inline <head> script owns initialization) */
 (function () {
   var THEME_KEY = 'aiautono_theme';
-  var THEME_COLORS = { dark: '#04060f', light: '#f8fafc' };
+  var THEME_COLORS = { dark: '#14032e', light: '#faf8ff' };
   var root = document.documentElement;
   var btn = document.getElementById('themeToggle');
   var metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -644,4 +644,159 @@ function ptCoverThen(cb) {
 
   window.renderSocialLinks = renderSocialLinks;
   renderSocialLinks();
+})();
+
+/* Resources nav dropdown (accessible toggle) */
+(function () {
+  var dds = document.querySelectorAll('.nav-dropdown');
+  if (!dds.length) return;
+  dds.forEach(function (dd) {
+    var btn = dd.querySelector('.nav-dropdown-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var isOpen = dd.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+  });
+  document.addEventListener('click', function () {
+    dds.forEach(function (dd) {
+      dd.classList.remove('open');
+      var btn = dd.querySelector('.nav-dropdown-btn');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      dds.forEach(function (dd) {
+        dd.classList.remove('open');
+        var btn = dd.querySelector('.nav-dropdown-btn');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+  });
+})();
+
+/* Articles page renderer & reader modal */
+(function () {
+  var grid = document.getElementById('articlesGrid');
+  if (!grid || typeof RESOURCES_ARTICLES === 'undefined') return;
+  var filterBar = document.getElementById('articleFilter');
+  var modal = document.getElementById('articleModal');
+  var mCat = document.getElementById('modalCat');
+  var mDate = document.getElementById('modalDate');
+  var mTitle = document.getElementById('modalTitle');
+  var mBody = document.getElementById('modalBody');
+  var mClose = document.getElementById('modalClose');
+
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  function makeExcerpt(a) {
+    if (a.excerpt && a.excerpt.trim()) return a.excerpt.trim();
+    var clean = (a.body || '').replace(/\s+/g, ' ').trim();
+    return clean.length > 150 ? clean.slice(0, 150) + '…' : clean;
+  }
+
+  function openArticle(a) {
+    if (!modal) return;
+    if (mCat) mCat.textContent = a.category || 'Article';
+    if (mDate) mDate.textContent = a.published_at || '';
+    if (mTitle) mTitle.textContent = a.title || '';
+    if (mBody) mBody.textContent = a.body || a.excerpt || '';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('no-scroll');
+    if (mClose) mClose.focus();
+  }
+
+  function closeArticle() {
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('no-scroll');
+  }
+
+  if (mClose) mClose.addEventListener('click', closeArticle);
+  if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeArticle(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeArticle(); });
+
+  function render(cat) {
+    grid.innerHTML = '';
+    var list = RESOURCES_ARTICLES.filter(function (a) { return cat === 'all' || a.category === cat; });
+    list.forEach(function (a) {
+      var card = document.createElement('article');
+      card.className = 'card article-card';
+      card.tabIndex = 0;
+      card.innerHTML =
+        '<div class="res-meta"><span class="res-tag">' + esc(a.category || 'Article') + '</span>' +
+        '<span class="res-date">' + esc(a.published_at || '') + '</span></div>' +
+        '<h3>' + esc(a.title) + '</h3>' +
+        '<p>' + esc(makeExcerpt(a)) + '</p>' +
+        '<span class="read-more">Read article <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
+      card.addEventListener('click', function () { openArticle(a); });
+      card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openArticle(a); } });
+      grid.appendChild(card);
+    });
+  }
+
+  if (filterBar) {
+    var cats = ['all'];
+    RESOURCES_ARTICLES.forEach(function (a) { if (a.category && cats.indexOf(a.category) === -1) cats.push(a.category); });
+    filterBar.innerHTML = '';
+    cats.forEach(function (c, idx) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c === 'all' ? 'All (' + RESOURCES_ARTICLES.length + ')' : c;
+      b.dataset.filter = c;
+      if (idx === 0) b.className = 'active';
+      filterBar.appendChild(b);
+    });
+    filterBar.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      filterBar.querySelectorAll('button').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      render(b.dataset.filter);
+    });
+  }
+
+  render('all');
+})();
+
+/* Videos page renderer */
+(function () {
+  var grid = document.getElementById('videosGrid');
+  if (!grid || typeof RESOURCES_VIDEOS === 'undefined') return;
+  var countEl = document.getElementById('videosCount');
+  if (countEl) countEl.textContent = RESOURCES_VIDEOS.length + ' videos';
+
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  function isSafeUrl(u) {
+    try { var p = new URL(u); return p.protocol === 'https:' || p.protocol === 'http:'; } catch (e) { return false; }
+  }
+
+  RESOURCES_VIDEOS.forEach(function (v) {
+    var url = isSafeUrl(v.embed_url) ? v.embed_url : '#';
+    var isFb = url.indexOf('facebook.com') >= 0;
+    var label = isFb ? 'Watch on Facebook' : 'Watch video';
+    var card = document.createElement('article');
+    card.className = 'card video-card';
+    card.innerHTML =
+      '<div class="video-thumb"><div class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7-11-7Z"/></svg></div></div>' +
+      '<div class="video-body">' +
+      '<div class="res-meta"><span class="res-tag">' + esc(v.category || 'Video') + '</span><span class="res-date">' + esc(v.published_at || '') + '</span></div>' +
+      '<h3>' + esc(v.title) + '</h3>' +
+      '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">' + label + ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>' +
+      '</div>';
+    grid.appendChild(card);
+  });
 })();
