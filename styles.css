@@ -1234,7 +1234,7 @@ html.theme-ready .theme-toggle {
 /* Language-specific typography for crisp Myanmar & Thai rendering */
 :root[data-lang="my"] body {
   font-family:"Noto Sans Myanmar", var(--font-sans);
-  line-height:1.78;
+  line-height:1.82;
 }
 :root[data-lang="my"] h1,
 :root[data-lang="my"] h2,
@@ -1244,17 +1244,43 @@ html.theme-ready .theme-toggle {
 :root[data-lang="my"] .nav-links a,
 :root[data-lang="my"] .nav-dropdown-btn {
   font-family:"Noto Sans Myanmar", var(--font-display);
-  letter-spacing:.01em;
+  letter-spacing:0;
+}
+:root[data-lang="my"] h1,
+:root[data-lang="my"] h2,
+:root[data-lang="my"] .section-title,
+:root[data-lang="my"] .grad-text {
+  line-height:1.58;
+  padding-top:.22em;
+  padding-bottom:.22em;
 }
 :root[data-lang="my"] .hero-3d-wrap h1 {
   font-family:"Noto Sans Myanmar", var(--font-hero);
-  font-size:clamp(26px, 4.2vw, 54px);
+  font-size:clamp(26px, 4vw, 50px);
   white-space:normal;
-  line-height:1.25;
+  line-height:1.52;
+}
+:root[data-lang="my"] .nav-links,
+:root[data-lang="th"] .nav-links {
+  gap:1.05rem;
+}
+:root[data-lang="my"] .nav-links a,
+:root[data-lang="my"] .nav-dropdown-btn,
+:root[data-lang="th"] .nav-links a,
+:root[data-lang="th"] .nav-dropdown-btn {
+  white-space:nowrap;
+  font-size:.8rem;
+  text-transform:none;
+}
+:root[data-lang="my"] .eyebrow,
+:root[data-lang="th"] .eyebrow {
+  text-transform:none;
+  letter-spacing:.02em;
+  line-height:1.6;
 }
 :root[data-lang="th"] body {
   font-family:"Noto Sans Thai", var(--font-sans);
-  line-height:1.72;
+  line-height:1.75;
 }
 :root[data-lang="th"] h1,
 :root[data-lang="th"] h2,
@@ -1264,13 +1290,21 @@ html.theme-ready .theme-toggle {
 :root[data-lang="th"] .nav-links a,
 :root[data-lang="th"] .nav-dropdown-btn {
   font-family:"Noto Sans Thai", var(--font-display);
-  letter-spacing:.01em;
+  letter-spacing:0;
+}
+:root[data-lang="th"] h1,
+:root[data-lang="th"] h2,
+:root[data-lang="th"] .section-title,
+:root[data-lang="th"] .grad-text {
+  line-height:1.45;
+  padding-top:.16em;
+  padding-bottom:.16em;
 }
 :root[data-lang="th"] .hero-3d-wrap h1 {
   font-family:"Noto Sans Thai", var(--font-hero);
-  font-size:clamp(26px, 4.2vw, 56px);
+  font-size:clamp(26px, 4.2vw, 54px);
   white-space:normal;
-  line-height:1.2;
+  line-height:1.4;
 }
 @media (max-width:520px) {
   .lang-btn { height:36px; padding:0 .55rem; font-size:.72rem; }
