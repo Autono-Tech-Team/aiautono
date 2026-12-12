@@ -724,7 +724,9 @@ function ptCoverThen(cb) {
       var card = document.createElement('article');
       card.className = 'card article-card';
       card.tabIndex = 0;
-      var imgHtml = a.image ? '<div class="article-cover"><img src="' + esc(a.image.replace(/^\//, '')) + '" alt="" loading="lazy"></div>' : '';
+      var imgHtml = a.image
+        ? '<div class="article-cover"><img src="' + esc(a.image.replace(/^\//, '')) + '" alt="" loading="lazy"></div>'
+        : '<div class="article-cover is-fallback"><img src="favicon.png" alt=""></div>';
       card.innerHTML =
         imgHtml +
         '<div class="article-card-body">' +
@@ -732,6 +734,14 @@ function ptCoverThen(cb) {
         '<h3>' + esc(a.title) + '</h3>' +
         '<span class="res-date">' + esc(a.published_at || '') + '</span>' +
         '</div>';
+      var coverImg = card.querySelector('.article-cover img');
+      if (coverImg && a.image) {
+        coverImg.addEventListener('error', function () {
+          var wrap = coverImg.parentElement;
+          if (wrap) wrap.classList.add('is-fallback');
+          coverImg.src = 'favicon.png';
+        }, { once: true });
+      }
       card.addEventListener('click', function () { openArticle(a); });
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openArticle(a); } });
       grid.appendChild(card);
